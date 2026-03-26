@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Harga - Sembako Mart</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.0/dist/JsBarcode.all.min.js"></script>
+</head>
+<body>
+
+    <!-- HERO HEADER -->
+    <div class="header-hero">
+        <div class="container">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h1 style="font-size: 1.8rem; font-weight: 800;">Sembako<span style="opacity:0.8; font-weight:400;">Check</span> 🛒</h1>
+                    <p style="opacity: 0.9;">Cek harga barang cepat & akurat</p>
+                </div>
+                <a href="{{ url_for('login') }}" class="btn" style="background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3);">
+                    🔒 Admin
+                </a>
+            </div>
+
+            <!-- SEARCH BAR (Floating effect) -->
+            <div style="background: white; padding: 10px; border-radius: 16px; display: flex; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+                <input type="text" id="searchInput" onkeyup="searchProduct()" 
+                       placeholder="📱 Scan Barcode atau ketik nama barang..." 
+                       style="border: none; font-size: 1.1rem;">
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="container" style="position: relative; z-index: 10;">
+        
+        <!-- FILTER CATEGORY -->
+        <div class="filter-container">
+            <button class="btn-filter active" onclick="filterCategory('all', this)">Semua</button>
+            <button class="btn-filter" onclick="filterCategory('Food', this)">🍔 Makanan</button>
+            <button class="btn-filter" onclick="filterCategory('Non-Food', this)">🧼 Non-Makanan</button>
+        </div>
+
+        <!-- PRODUCT GRID (Cards) -->
+        <div id="productGrid" class="product-grid">
+            {% for product in products %}
+            <!-- Card Item -->
+            <div class="product-card" data-category="{{ product.category }}" data-name="{{ product.name }}" data-barcode="{{ product.barcode }}">
+                
+                <!-- Header Card -->
+                <div class="flex justify-between items-center mb-3">
+                    {% if product.category == 'Food' %}
+                        <span class="badge badge-food">Food</span>
+                    {% else %}
+                        <span class="badge badge-nonfood">Non-Food</span>
+                    {% endif %}
+                    <span style="font-family: monospace; color: var(--gray); font-size: 0.8rem;">#{{ product.barcode }}</span>
+                </div>
+
+                <!-- Nama Produk -->
+                <h3 style="font-size: 1.1rem; margin-bottom: 5px; min-height: 50px;">{{ product.name }}</h3>
+
+                <!-- Harga -->
+                <div style="margin: 10px 0; border-top: 1px dashed #e2e8f0; padding-top: 10px;">
+                    <p style="font-size: 0.8rem; color: var(--gray);">Harga Satuan</p>
+                    <h2 style="color: var(--primary); font-size: 1.5rem;">Rp {{ "{:,.0f}".format(product.price) }}</h2>
+                </div>
+
+                <!-- Footer Card (Stok & Barcode) -->
+                <div class="flex justify-between items-center">
+                    <div>
+                        {% if product.stock > 10 %}
+                            <span class="stock-tag stock-ok">✔ Ready: {{ product.stock }}</span>
+                        {% elif product.stock > 0 %}
+                            <span class="stock-tag stock-low">⚠ Sisa: {{ product.stock }}</span>
+                        {% else %}
+                            <span class="stock-tag stock-out">❌ Habis</span>
+                        {% endif %}
+                    </div>
+                    <!-- Mini Barcode -->
+                    <svg class="barcode"
+                        jsbarcode-value="{{ product.barcode }}"
+                        jsbarcode-height="25"
+                        jsbarcode-width="1"
+                        jsbarcode-displayValue="false"
+                        style="opacity: 0.7;">
+                    </svg>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Empty State -->
+        <div id="noResult" style="display: none; text-align: center; padding: 50px;">
+            <div style="font-size: 3rem; margin-bottom: 10px;">🔍</div>
+            <h3 style="color: var(--gray);">Barang tidak ditemukan</h3>
+            <p style="color: #94a3b8;">Coba kata kunci lain atau scan ulang.</p>
+        </div>
+
+    </div>
+
+    <script>
+        JsBarcode(".barcode").init();
+
+        function searchProduct() {
+            let input = document.getElementById("searchInput").value.toUpperCase();
+            let cards = document.getElementsByClassName("product-card");
+            let found = false;
+
+            for (let i = 0; i < cards.length; i++) {
+                let name = cards[i].getAttribute("data-name").toUpperCase();
+                let barcode = cards[i].getAttribute("data-barcode").toUpperCase();
+                
+                // Cek apakah element sedang di-hide oleh filter kategori
+                let isVisibleByFilter = cards[i].style.display !== "none";
+
+                if (name.includes(input) || barcode.includes(input)) {
+                    // Jika cocok search, pastikan tidak konflik dengan filter kategori
+                    // Logika: Tampilkan hanya jika filter kategori juga mengizinkan
+                    // Namun untuk simpelnya di frontend search box: kita anggap search override filter visual
+                    cards[i].style.display = ""; 
+                    found = true;
+                } else {
+                    cards[i].style.display = "none";
+                }
+            }
+            
+            checkEmpty(found);
+        }
+
+        function filterCategory(cat, btn) {
+            // Reset tombol active
+            let buttons = document.getElementsByClassName("btn-filter");
+            for(let b of buttons) b.classList.remove("active");
+            btn.classList.add("active");
+
+            // Reset Search
+            document.getElementById("searchInput").value = "";
+
+            let cards = document.getElementsByClassName("product-card");
+            let found = false;
+
+            for (let i = 0; i < cards.length; i++) {
+                let itemCat = cards[i].getAttribute("data-category");
+                
+                if (cat === 'all' || itemCat === cat) {
+                    cards[i].style.display = "";
+                    found = true;
+                } else {
+                    cards[i].style.display = "none";
+                }
+            }
+            checkEmpty(found);
+        }
+
+        function checkEmpty(found) {
+            let grid = document.getElementById("productGrid");
+            let noRes = document.getElementById("noResult");
+            
+            if(!found) {
+                noRes.style.display = "block";
+            } else {
+                noRes.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>

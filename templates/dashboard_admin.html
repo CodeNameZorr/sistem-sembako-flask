@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - Sembako Mart</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.0/dist/JsBarcode.all.min.js"></script>
+</head>
+<body>
+    <!-- Navbar Admin -->
+    <nav style="background: white; border-bottom: 1px solid #e2e8f0; padding: 15px 0;">
+        <div class="container flex justify-between items-center" style="margin: 0 auto;">
+            <div class="flex items-center gap-2">
+                <span style="background: var(--primary); color: white; padding: 5px 10px; border-radius: 8px; font-weight: bold;">ADMIN</span>
+                <h2 style="font-size: 1.2rem;">Gudang Sembako</h2>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn btn-outline" style="font-size: 0.9rem;">
+                Keluar 🚪
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Card Tambah Barang -->
+        <div class="card mb-4" style="border-top: 4px solid var(--primary);">
+            <h3 style="margin-bottom: 15px; color: var(--dark);">+ Tambah Stok Baru</h3>
+            <form action="{{ url_for('add_product') }}" method="POST">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; align-items: end;">
+                    <div>
+                        <label>Barcode</label>
+                        <input type="text" name="barcode" placeholder="Scan..." required autofocus>
+                    </div>
+                    <div style="flex-grow: 2;">
+                        <label>Nama Barang</label>
+                        <input type="text" name="name" placeholder="Contoh: Indomie..." required>
+                    </div>
+                    <div>
+                        <label>Kategori</label>
+                        <select name="category" required>
+                            <option value="Food">Food 🍔</option>
+                            <option value="Non-Food">Non-Food 🧼</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Harga (Rp)</label>
+                        <input type="number" name="price" placeholder="0" required>
+                    </div>
+                    <div>
+                        <label>Stok</label>
+                        <input type="number" name="stock" placeholder="0" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="height: 46px; justify-content: center;">
+                        Simpan
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabel Inventaris -->
+        <div class="card" style="padding: 0;">
+            <div style="padding: 20px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
+                <h3>📦 Data Inventaris ({{ products|length }} Item)</h3>
+                <input type="text" id="adminSearch" placeholder="Cari data..." style="max-width: 250px; padding: 8px 12px; font-size: 0.9rem;">
+            </div>
+            
+            <div class="table-responsive">
+                <table id="adminTable">
+                    <thead>
+                        <tr>
+                            <th>Barcode</th>
+                            <th>Barang</th>
+                            <th>Kategori</th>
+                            <th>Harga</th>
+                            <th>Stok</th>
+                            <th style="text-align: right;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                        <tr>
+                            <td>
+                                <div style="display: flex; flex-direction: column; align-items: center; width: 80px;">
+                                    <svg class="barcode"
+                                        jsbarcode-value="{{ product.barcode }}"
+                                        jsbarcode-height="25"
+                                        jsbarcode-width="1.5"
+                                        jsbarcode-displayValue="false"
+                                        jsbarcode-margin="0">
+                                    </svg>
+                                    <span style="font-size: 10px; color: #64748b;">{{ product.barcode }}</span>
+                                </div>
+                            </td>
+                            <td><strong>{{ product.name }}</strong></td>
+                            <td>
+                                {% if product.category == 'Food' %}
+                                    <span class="badge badge-food">Food</span>
+                                {% else %}
+                                    <span class="badge badge-nonfood">Non-Food</span>
+                                {% endif %}
+                            </td>
+                            <td style="color: var(--primary); font-weight: 600;">Rp {{ "{:,.0f}".format(product.price) }}</td>
+                            <td>
+                                {% if product.stock < 5 %}
+                                    <span style="color: var(--danger); font-weight: bold;">{{ product.stock }} (Low)</span>
+                                {% else %}
+                                    <span style="color: var(--primary-dark);">{{ product.stock }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: right;">
+                                <a href="{{ url_for('edit_product', id=product.id) }}" class="btn btn-edit" style="padding: 6px 12px; font-size: 0.8rem;">Edit</a>
+                                <a href="{{ url_for('delete_product', id=product.id) }}" class="btn btn-danger" style="padding: 6px 12px; font-size: 0.8rem;" onclick="return confirm('Hapus permanen?')">Hapus</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        JsBarcode(".barcode").init();
+
+        // Simple Search Filter for Table
+        document.getElementById('adminSearch').addEventListener('keyup', function() {
+            let filter = this.value.toUpperCase();
+            let rows = document.querySelector("#adminTable tbody").rows;
+            
+            for (let i = 0; i < rows.length; i++) {
+                let text = rows[i].textContent || rows[i].innerText;
+                if (text.toUpperCase().indexOf(filter) > -1) {
+                    rows[i].style.display = "";
+                } else {
+                    rows[i].style.display = "none";
+                }
+            }
+        });
+    </script>
+</body>
+</html>

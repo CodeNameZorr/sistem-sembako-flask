@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Barang</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body style="display: flex; justify-content: center; align-items: center; padding: 20px;">
+
+    <div class="card" style="width: 100%; max-width: 500px;">
+        <h2 style="margin-bottom: 20px; border-bottom: 1px solid #f1f5f9; padding-bottom: 15px;">Edit Data Barang</h2>
+        
+        <form action="{{ url_for('edit_product', id=product.id) }}" method="POST">
+            
+            <div class="mb-4">
+                <label>Barcode ID</label>
+                <input type="text" name="barcode" value="{{ product.barcode }}" required style="background: #f8fafc; color: var(--gray);">
+            </div>
+
+            <div class="mb-4">
+                <label>Nama Produk</label>
+                <input type="text" name="name" value="{{ product.name }}" required>
+            </div>
+
+            <div class="mb-4">
+                <label>Kategori</label>
+                <select name="category" required>
+                    <option value="Food" {% if product.category == 'Food' %}selected{% endif %}>Food 🍔</option>
+                    <option value="Non-Food" {% if product.category == 'Non-Food' %}selected{% endif %}>Non-Food 🧼</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 15px;">
+                <div class="mb-4" style="flex: 1;">
+                    <label>Harga (Rp)</label>
+                    <input type="number" name="price" value="{{ product.price }}" required>
+                </div>
+                <div class="mb-4" style="flex: 1;">
+                    <label>Stok</label>
+                    <input type="number" name="stock" value="{{ product.stock }}" required>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button type="submit" class="btn btn-primary" style="flex: 2; justify-content: center;">Update Data</button>
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline" style="flex: 1; justify-content: center;">Batal</a>
+            </div>
+        </form>
+    </div>
+
+</body>
+</html>
